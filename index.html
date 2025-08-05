@@ -1,0 +1,970 @@
+<meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link link href='https://fonts.googleapis.com/css?family=Anek Devanagari' rel='stylesheet'>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <style>
+    body { background-color: #c1cefa; font-family:anek devanagari; user-select:none; margin: 0 14px;
+ }
+    .card { background-color: #a855f7; color: white; border-radius: 2rem 2rem 0rem 0rem; margin-top:125px; padding: 1.5rem; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .option { border: 1px solid rgb(34,36,21,0.2); border-radius: 1rem; padding: 0.5rem 1rem; margin: 0.5rem 0; color:#000; font-size:14px; cursor: pointer; }
+    #questionText {color:#cc3300; font-weight:700; font-size:15px;}
+    
+   .quiz-card {
+    background: white;
+    color: #000;
+    border-radius: 0.5rem;
+    padding: 1rem;
+    width: 100%;
+      max-width: 480px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+  }
+ #timer {
+    line-height: 1.8;
+    font-weight: 700;
+    transition: all 0.3s ease;
+    color: black; /* default color */
+  }
+
+  /* जब blink हो */
+  #timer.blink {
+    color: red !important; /* Force red color when blinking */
+    animation: blinker 1s linear infinite;
+  }
+
+  @keyframes blinker {
+    50% {
+      opacity: 0;
+    }
+  }
+  
+  input[type="checkbox"] {
+  width: 1rem;
+  height: 0.7rem;
+}
+    .correct { background-color: #22c55e !important; }
+    .wrong { background-color: #ef4444 !important; }
+    .selected { background-color: #c084fc !important; }
+    
+     .shake-error {
+    color: red;
+    animation: shake 0.3s;
+  }
+
+  .shake-error input[type="checkbox"] {
+    outline: 2px solid red;
+  }
+
+  @keyframes shake {
+    0% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    50% { transform: translateX(4px); }
+    75% { transform: translateX(-4px); }
+    100% { transform: translateX(0); }
+  }
+  
+@keyframes zoomOut {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.zoom-out {
+  animation: zoomOut 0.3s ease-out;
+}
+
+@keyframes pulse-ring {
+    0% {
+      transform: scale(1);
+      opacity: 0.7;
+    }
+    50% {
+      transform: scale(1.3);
+      opacity: 0.3;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 0.7;
+    }
+  }
+
+  .animate-pulse-ring {
+    animation: pulse-ring 1.5s infinite ease-in-out;
+  }
+  
+  </style>
+<body class="flex flex-col items-center justify-center min-h-screen">
+<div id="loaderOverlay" class="fixed inset-0 bg-white flex flex-col items-center justify-center z-[9999]">
+  <div class="w-20 h-20 rounded-full bg-red-500 opacity-70 animate-pulse-ring mb-6"></div>
+  <div class="text-red-800 text-lg font-semibold animate-pulse">Loading…</div>
+</div>
+<div id="consentScreen" class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 hidden px-2">
+  <div class="bg-white p-6 rounded-2xl shadow-xl w-full max-w-md text-center text-purple-900 mx-2"><img width="100%" src="https://m2.getsitecontrol.com/images/273034/52b98c2e75bb6ed1fb71701dc46592b1_323978290.jpeg"/>
+    <h2 class="text-2xl text-red-900 font-bold mb-4">📝 Test शुरू करने से पहले निर्देश</h2>
+    <p style="line-height:1.8;" class="text-sm mb-4">
+      इस Test में कुल <strong>150 सवाल</strong> होंगे। प्रत्येक सवाल का उत्तर देने के लिए आपके पास <strong>30 सेकंड</strong> होंगे। टेस्ट को complete करने के बाद आपको आपका स्कोर और रैंकिंग दिखाई जायेगी यह Ranking आपको अन्य छात्रों की तुलना में आपका प्रदर्शन बताएगी । एक बार शुरू करने के बाद आप टेस्ट को बीच में छोड़ सकते और अगली बार वापस आने पर टेस्ट उसी प्रश्न से शुरू होगा।
+    </p>
+    <label for="consentCheckbox" class="consent-box block mt-4 text-sm text-gray-700">
+  <input type="checkbox" id="consentCheckbox" class="mr-2" />
+  मैंने निर्देश पढ़ लिए हैं और सहमत हूँ।
+</label>
+    <br>
+    <button onclick="acceptConsent()" class="mt-2 bg-purple-600 text-white px-4 py-2 rounded-full">✅    टेस्ट शुरू करें</button>
+  </div>
+</div>
+
+<div id="continueModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+  <div class="bg-white rounded-2xl p-6 w-80 text-center shadow-xl">
+    <h2 class="text-xl font-semibold mb-2 text-purple-700"><img width="25" src="https://www.svgrepo.com/show/438621/history-round.svg" style="position:absolute; margin-top:-10px; margin-left:-10px; vertical-align: middle;" /> पिछली क्विज़ मिली</h2>
+    <p class="text-gray-600 mb-4">आपने पहले भी इस टेस्ट को attempt किया है किसी कारण से आपने इसे बीच में ही छोड़ दिया था क्या आप इस टेस्ट को वहीं से जारी रखना चाहेंगे?</p>
+    <div class="flex justify-between">
+      <button onclick="resumeQuiz()" class="bg-green-600 text-white px-4 py-2 rounded-full">🚀   जी, हाँ</button>
+      <button onclick="startFresh()" class="bg-red-300 text-black-800 px-4 py-2 rounded-full">❌   नहीं</button>
+    </div>
+  </div>
+</div>
+<!-- Quiz Page -->
+<div id="quizPage" class="quiz-card w-96 hidden">
+<h2 id="quizTitle" class="text-xl bg-blue-400 px-4 py-1 font-bold text-yellow-50 mb-4 text-center" style="position:reletive; margin-top:0px; left:0; font-size:13px;">प्राचीन भारतीय इतिहास</h2><br>
+  <div class="flex justify-between">
+    <button onclick="prevPage()"></button>
+    <span style="position:absolute; margin-top:-15px; font-size:14px; color:gray; left:35px;"><span id="questionCounter"></span></span>
+    <span class="bg-green-100 px-4 py-2 rounded-xl" style="position:absolute; margin-top:-28px; font-size:12px; right:30px;">Time Left : <span id="timer">30s</span></span>
+  </div>
+  <br>
+  <div id="question" class="text-lg font-medium mb-4 bg-purple-100 p-4 rounded-xl w-full shadow-sm"><p id="questionText" class="mb-4"></p></div>
+  <div id="optionsContainer"></div>
+  <br>
+  <button onclick="submitAnswer()" class="flex justify-between mt-5 bg-blue-500 text-yellow-100 px-4 py-2 rounded-full" style="position:absolute; margin-top:15px; font-weight:700; font-size:13px; right:35.2%;">Next Question ➙</button>
+</div>
+
+<!-- Result Page -->
+<div id="resultPage" class="card w-full max-w-md mx-1.5 hidden text-center">
+<img width="100%" src="https://m2.getsitecontrol.com/images/273034/c05927489375956da86dcdf1d58f7c9f_323970804.jpeg" style="position:absolute; height:150px; border-radius: 0px 0px 20px 20px; left:0px; top:0px; z-index:-1;" />
+<h2 id="quizTitleResult" class="text-2xl font-bold text-center text-white mb-2">प्राचीन भारतीय इतिहास</h2>
+  <div class="text-2xl mb-4">Your Score<br><span id="finalScore" class="text-4xl font-bold">0 %</span></div>
+  <div id="userRank" class="mt-4 text-white text-lg font-semibold text-center"></div><br>
+  <div class="bg-white text-purple-700 p-2 rounded-lg shadow mb-4">
+    <div class="flex justify-between gap-2 mt-0 text-sm">
+      <div>
+      <div class="bg-blue-100 text-blue-800 px-3.5 py-2 rounded-xl shadow-sm">
+        <p class="font-bold" id="completion"></p>
+        <p class="text-sm">पूर्णता</p>
+      </div></div>
+      <div>
+        <div class="bg-gray-100 text-gray-800 px-3.5 py-2 rounded-xl shadow-sm">
+        <p class="font-bold" id="totalQ"></p>
+        <p class="text-sm">कुल प्रश्न</p>
+      </div></div>
+      <div>
+      <div class="bg-green-100 text-green-800 px-3.5 py-2 rounded-xl shadow-sm">
+        <p class="font-bold text-green-600" id="correct"></p>
+        <p class="text-sm">सही</p>
+      </div></div>
+      <div>
+      <div class="bg-red-100 text-red-800 px-3.5 py-2 rounded-xl shadow-sm">
+        <p class="font-bold text-red-600" id="wrong"></p>
+        <p class="text-sm">गलत</p>
+      </div></div>
+    </div>
+  </div>
+ 
+  <div id="topLeaderboard" class="bg-purple-100 text-purple-800 p-4 rounded shadow text-left text-sm max-h-60 overflow-y-auto mb-4"></div> 
+ 
+  <div id="scoreHistory" class="bg-white text-purple-900 p-4 rounded shadow text-left text-sm max-h-60 overflow-y-auto"></div> <br>
+  <div id="answerReview" class="bg-purple-200 text-purple-900 p-4 rounded text-left text-sm max-h-100 overflow-y-auto mb-4"></div>
+  <button onclick="resetQuiz()" class="mt-2 bg-white text-red-700 px-4 py-3 rounded-full">🔃   फिर से कोशिश करें</button>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<script src="script.js"></script>
+<script>
+let currentQuestion = 0;
+let score = 0;
+let timer;
+let timeLeft = 60;
+const questions = [
+  {
+           question:"निम्नलिखित में से किस धातु का उपयोग हड़प्पा के नगरों में हथियार और औजार बनाने के लिए किया जाता था ?",
+           options:["चाँदी ","सोना","ताँबा","लोहा"],
+           answer:2,
+       },
+   {
+           question:"निम्नलिखित में से किस भारतीय राज्य में, हड़प्पा के नगर नहीं पाए गए हैं?",
+           options:["गुजरात ","राजस्थान","हरियाणा","उत्तराखंड"],
+           answer:3,
+       },
+
+   {
+           question:"हड़प्पा की अधिकांश मुहरें किस से बनी हैं?",
+           options:["ईंटें","सिलखड़ी","पीतल","ग्रेनाइट"],
+           answer:1,
+                 },
+
+   {
+           question:"मोहनजोदड़ो किस नदी के तट पर स्थित है ?",
+           options:["घग्गर","घग्गर","सरस्वती","रावी"],
+           answer:0,
+          
+       },
+
+   {
+           question:"मोहनजोदड़ो के विशाल स्नानागार की आकृति कैसी थी?",
+           options:["वर्गाकार ","दीर्घ वृत्ताकार","आयताकार","वृत्ताकार"],
+           answer:2,
+          
+       },
+
+   {
+           question:"एक ही कब्र से तीन मानव कंकाल कहां निकले हैं ?",
+           options:["सराय नाहरराय से","दमदमा से","महदहा से","लघननाज "],
+           answer:1,
+         
+       },
+
+   {
+           question:"भारत में मानव का सर्वप्रथम साक्ष्य कहा मिला है?",
+           options:["नीलगिरी पहाड़ियों पर","शिवालिक पहाड़ियों पर","नर्मदा घाटी में","नल्लामाला पहाड़ियों पर "],
+           answer:2,
+       },
+
+
+{question:' नवादा टोली किस राज्य में स्थित है ? ',options:['गुजरात','महाराष्ट्र ','छत्तीसगढ़','मध्यप्रदेश',],answer:3,},
+
+  {question:'नवपाषाण काल के लोगों द्वारा पाला गया प्रथम पशु कौन सा था ?',options:['कुत्ता','भेड़ ','बकरी ','घोड़ा ',],answer:0,},
+
+{question:'पहिये का आविष्कार कब हुआ ? ',options:['नवपाषाण काल में','मध्यपाषाण काल में ','पुरापाषाण काल में ','लोह काल में',],answer:0,},
+
+ 
+ {question:'"होमो इरेक्टस" की खोपड़ी निम्नलिखित में से किस प्रागैतिहासिक भारतीय स्थल में पाई गई थी? ',options:['पचमढ़ी ','हथनोरा','पाटन ','सांगनकल्लू',],answer:1,},
+
+{question:' भीमबेटका की खोज कब की गई थी?   ',options:['वर्ष 1961-1962 में ','वर्ष 1963-1964 में ','वर्ष 1967-1968 में','वर्ष 1957-1958 में ',],answer:3,},
+
+{question:' इण्डिया शब्द इण्डस से आया है, जिसे संस्कृत में क्या कहा जाता है?',options:['भानुः  ','अद्य ','सिंधु ','सर्वत्र ',],answer:2,},
+
+{question:'सिंधु घाटी सभ्यता का बंदरगाह शहर निम्न में से कौन सा था? ',options:['कालीबंगा ','राखीगढ़ी ','लोथल ','धौलावीरा ',],answer:2,},
+
+{question:'1800 से 1500 ईसा पूर्व की 30 ऋग्वेद पांडुलिपियों को यूनेस्को की मेमोरी ऑफ द वर्ल्ड रजिस्टर में किस वर्ष शामिल किया गया था?',options:['2007 ','2008  ','2009 ','2005 ',],answer:0,},
+
+{question:'निम्नलिखित नदियों में से किसे वैदिक काल में परुष्णी या इरावती के नाम से जाना जाता था?    ',options:['ब्यास नदी ','सतलज नदी ','चिनाब नदी','रावी नदी',],answer:3,},
+
+{question:' वैदिक युग में राजा अपनी जनता से जो कर वसूल थे, उसे क्या कहते थे? ',options:['विदथ  ','वर्मन ','कर','बलि',],answer:3,},
+
+{question:'"गोत्र" शब्द का उल्लेख सर्वप्रथम हुआ था? ',options:['ऋग्वेद में','अथर्ववेद में ','सामवेद में  ','यजुर्वेद में ',],answer:0,},
+
+{question:'प्रसिद्ध गायत्री मन्त्र कहाँ से लिया गया है ?  ',options:['यजुर्वेद ','अथर्ववेद','सामवेद ','ऋग्वेद',],answer:3,},
+
+{question:'गायत्री मन्त्र की रचना किसने की थी ? ',options:['विश्वामित्र ','वशिष्ट  ','इन्द्र ','परीक्षित ',],answer:0,},
+
+{question:'निम्नलिखित में से कौन सा वेद संगीत से संबंधित है?',options:['यजुर्वेद  ','ऋग्वेद ','अथर्ववेद ','सामवेद ',],answer:3,},
+
+{question:' एक व्यक्ति का वैदिक दृष्टिकोण और समाज के साथ उसका संबंध जीवन के चार लक्ष्यों से निर्धारित होता है। निम्नलिखित में से कौन इन लक्ष्यों में से नहीं है?  ',options:['अर्थ ','सिद्धि  ','मोक्ष  ','धर्म ',],answer:1,},
+
+{question:' वैदिक काल में 8 प्रकार के विवाह होते थे। उनमें से कौन सा विवाह, प्रेम विवाह है?',options:['ब्राह्म विवाह','देव विवाह ','गंधर्व विवाह','आर्ष विवाह',],answer:2,},
+
+{question:'पुराणों के अनुसार, भगवान विष्णु ने पृथ्वी को बचाने के लिए किस का रूप धारण किया था, जो पानी में डूब गई थी?',options:['एक शेर','एक बाघ','एक हाथी ','एक वराह',],answer:3,},
+
+{question:' निम्न में से कौन-सा एक ऋग्वेद में स्त्रियों के विषय में सही नहीं है?',options:['उनका विवाह यौवनारम्भ से पूर्व हो जाता था','वे यज्ञ का अनुष्ठान करती थीं' ,'वे युद्धों में सक्रिय भाग लेती थीं','वे सभा की कार्यवाही में भाग लेती थीं ',],answer:0,},
+
+{question:'कौटिल्य ने संस्कृत में शासनकला, आर्थिक नीति तथा सैन्य रणनीति पर आधारित कौन सा एक प्राचीन भारतीय ग्रंथ लिखा था?',options:['ऋग्वेद  ','पुराण ','अर्थशास्त्र ','चरक संहिता',],answer:2,},
+
+ {question:' राजकीय प्रतीक पर शब्द सत्यमेव जयते किस उपनिषद से लिया गया है? ',options:['कथा ','प्रश्न ','मुण्डक','केन',],answer:2,},
+ 
+
+{question:'उज्जैन का प्राचीनतम नाम क्या था? ',options:['तक्षशिला ','अवन्तिका ','इन्द्रप्रस्थ ','इनमें से कोई नहीं ',],answer:1,},
+
+{question:'चंद प्रद्योत किस प्राचीन गणराज्य के राजा थे? ',options:['काशी ','अंग ','अवन्ति','वज्जि ',],answer:2,},
+
+{question:'वज्जि संघ के विरुद्ध मगध राज्य के किस शासक ने प्रथम बार ‘रथ मूसल’ (एक ऐसा रथ जिसमें गदा जैसा हथियार जुड़ा था) तथा ‘महाशिलाकण्टक’ (पत्थर फेंकने वाला युद्ध यन्त्र) नामक गुप्त हथियारों का प्रयोग किया था? ',options:['चन्द्रगुप्त मौर्य','कालाशोक  ','उदायिन ','अजातशत्रु ',],answer:3,},
+
+{question:'राजा बिम्बिसार के दरबार में उस प्रसिद्ध चिकित्सक का क्या नाम है, जो भगवान बुद्ध के निजी चिकित्सक थे?    ',options:['जीवक','अजातशत्रु ','श्राहुला ','सारिपुत',],answer:0,},
+
+{question:'मगध के किस प्रारम्भिक शासक ने राज्यारोहण के लिए अपने पिता की हत्या की एवं स्वयं इसी कारणवश अपने पुत्र द्वारा मारा गया ?',options:['बिम्बिसार  ','अजातशत्रु ','उदायिन ','नागदाशव',],answer:1,},
+
+{question:'भारत पर प्रथम विदेशी आक्रमण ईरान के किस वंश के राजाओं ने किया था? ',options:['अफरासियाव वंश ','तुरानी वंश ','हखमनी वंश ','इनमें से कोई नहीं',],answer:2,},
+
+{question:'सिकन्दर ने भारत पर कब आक्रमण किया था? ',options:['232 ई. पू. ','316 ई. पू. ','326 ई. पू. ','323 ई. पू.',],answer:2,},
+
+{question:' निम्नलिखित में से मगध का कौन-सा राजा सिकन्दर महान् का समकालीन था? ',options:['महापद्मनन्द ','संकल्प ','चन्द्रगुप्त मौर्य','धनानन्द',],answer:3,},
+
+{question:' हाइडेस्पस या वितस्ता का युद्ध किन दो राजाओं के बीच हुआ?',options:['सिकन्दर एवं पोरस के मध्य ','सिकन्दर एवं चन्द्रगुप्त मौर्य के मध्य',' बिम्बिसार एवं अजातशत्रु के मध्य ','उदायिन एवं धनानन्द के मध्य ',],answer:0,},
+
+{question:'निम्नलिखित में से किसे ‘उग्रसेन’ (भयानक सेना का स्वामी) कहा जाता था ? ',options:['धनानन्द ','शिशुनाग','महापद्मनन्द ','बिम्बिसार',],answer:2,},
+
+{question:'निम्नलिखित में कौन सिकन्दर के साथ भारत नहीं आया था? ',options:['नियार्कस ','डाइमेकस','अरिस्टोबुलस','आनेसिक्रिटस ',],answer:1,},
+
+{question:' चंद्रगुप्त मौर्य ने मगध के नंद वंश को किस की सहायता से उखाड़ फेंका था? ',options:['विष्णुगुप्त (कौटिल्य)','स्कन्दगुप्त','चंद्रगुप्त ॥ ','समुद्रगुप्त ',],answer:0,},
+
+{question:'निम्न में से कौन सा प्राचीन भारत का पहला साम्राज्य है, जिसमें युद्ध के लिए बड़े पैमाने पर हाथियों का उपयोग किया जाता था ?  ',options:['शुंग','चोल ','कुषाण ','मगध',],answer:3,},
+
+{question:'सेल्यूकस, जिसको अलेक्जैण्डर द्वारा सिन्ध एवं अफगानिस्तान का प्रशासक नियुक्त किया था, किस भारतीय राजा ने हराया था?',options:['समुद्रगुप्त ','अशोक ','चन्द्रगुप्त ','बिन्दुसार ',],answer:2,},
+
+{question:'किसके शासनकाल में मेगस्थनीज भारत आया ? ',options:['अशोक','हर्षवर्द्धन ','कुमार गुप्त','चन्द्रगुप्त मौर्य',],answer:3,},
+
+{question:' अर्थशास्त्र में दिए गए वर्णन के अनुसार अन्तपाल नामक अधिकारी का क्या कर्तव्य था?  ',options:['ग्राम अभिलेखों का अनुरक्षण','राजकीय घुड़सालों का नियन्त्रण','राजा के अंगरक्षकों को वेतन भुगतान','मार्गों की सुरक्षा तथा उनका रख-रखाव ',],answer:3,},
+
+
+{question:' किस मौर्य शासक को यूनानियों द्वारा ‘अमित्रघात’ कहा जाता था?    ',options:['समुद्रगुप्त','बिन्दुसार ','कनिष्क ','चंद्रगुप्त प्रथम ',],answer:1,},
+
+{question:' निम्नलिखित में से कौन-सा अशोक कालीन अभिलेख खरोष्ठी लिपि में है?',options:['कालसी  ','गिरनार ','मेरठ ','शाहबाजगढ़ी',],answer:3,},
+
+
+{question:'सम्राट अशोक ने पत्थर के स्तम्भों और पत्थर के तख्तों पर अपने कितने आदेश को उत्कीर्ण करवाकर अपने राज्य के प्रमुख स्थानों पर स्थापित किया ताकि प्रजा उसके अनुसार आचरण कर सकें?  ',options:['14 ','10 ','12  ','19 ',],answer:0,},
+
+ {
+           question:"अभिलेखों में किस शासक का उल्लेख प्रियदर्शी एवं देवानामप्रिय के रूप में किया गया है ?",
+           options:["चन्द्रगुप्त मौर्य","समुद्रगुप्त ","हर्षवर्द्धन ","अशोक"],
+           answer:3,
+                 },
+
+   {
+           question:"निम्न में से अशोक के किस अभिलेख में पारम्परिक अवसरों पर पशु बलि पर प्रतिबंध लगाने का उल्लेख है?",
+           options:["स्तम्भ अभिलेख V ","शिला अभिलेख XI","शिला अभिलेख ।","शिला अभिलेख IX"],
+           answer:2,
+       },
+   {
+           question:"अशोक ने कलिंग को जीतने के लिए युद्ध लड़ा। कलिंग किस तटीय स्थान का प्राचीन नाम था?",
+           options:["मद्रास ","बॉम्बे ","बंगाल","उड़ीसा "],
+           answer:3,
+       },
+
+   {
+           question:"बराबर पहाड़ी की गुफाओं के विषय में निम्न में से कौन एक सही नहीं है?",
+           options:["बराबर पहाड़ी पर कुल चार गुफाएँ हैं।","तीन गुफाओं की दीवार पर अशोक के अभिलेख उत्कीर्ण हैं।","ये अभिलेख इन गुफाओं को आजीविकाओं को समर्पित होने का उल्लेख करते हैं।","ये सभी ईसा पूर्व छठी शताब्दी के हैं।"],
+           answer:3,
+                 },
+
+   {
+           question:"मौर्य वंश का अंतिम राजा कौन था?",
+           options:["बृहद्रथ","देववर्मन","सतधनवान","सम्प्रति"],
+           answer:0,
+          
+       },
+
+   {
+           question:"पुष्यमित्र, जो कि अंतिम मौर्य सम्राट बृहद्रथ का सेनापति था, ने ब्रह्द्रथ की हत्या कर किस नए राजवंश की स्थापना की?",
+           options:["कण्व ","सातवाहन","शुंग","चेदि"],
+           answer:2,
+          
+       },
+
+   {
+           question:"निम्न में किसने और कब, पहली बार अशोक के शिलालेखों का अर्थ स्पष्ट किया था ?",
+           options:["1810 - हैरी स्मिथ","1837 - जेम्स प्रिंसिप"," 1825 - चार्ल्स मेटकाफ"," 1787 - जान टावर "],
+           answer:1,
+         
+       },
+
+   {
+           question:"भारत सरकार द्वारा प्रयोग में आने वाला शक-संवत् किसने प्रारंभ किया था ?",
+           options:["विक्रमादित्य","समुद्रगुप्त","कनिष्क","अशोक"],
+           answer:2,
+       },
+
+
+{question:'भारतीय रंगमंच में यवनिका (पर्दा) का शुभारंभ किसने किया ? ',options:['शकों','पार्थियनों ','कुषाणों','यूनानियों',],answer:3,},
+
+  {question:'लेखकों और पुस्तकों के निम्नलिखित जोड़ो में से कौन-सा सही नहीं है :',options:['नागार्जुन - ध्रुवस्वामिनी ','मेगस्थनीज - इण्डिका',' कौटिल्य - अर्थशास्त्र','विशाखदत्त - मुद्राराक्षस ',],answer:0,},
+
+{question:'कनिष्क के शासन काल में रहने वाले साहित्यकार थे –',options:['नागार्जुन और अश्वघोष ','वसुमित्र और अश्वघोष ','चरक और सुश्रुत ','अश्वघोष और कालिदास ',],answer:0,},
+
+ 
+ {question:'‘गुप्त’ राजा जिसने ‘विक्रमादित्य’ की पदवी ग्रहण की थी, वह था –  ',options:['स्कंदगुप्त',' चन्द्रगुप्त-II','कुमारगुप्त ','समुद्रगुप्त',],answer:1,},
+
+{question:' गुप्त वंश का वह राजा कौन था जिसने हूणों को भारत पर आक्रमण करने से रोका ? ',options:['कुमारगुप्त ','समुद्रगुप्त ','स्कंदगुप्त ','चंद्रगुप्त ',],answer:3,},
+
+{question:'निम्नलिखित में से किसको अपनी विजयों के कारण भारत का नेपोलियन कहा जाता है ?',options:['स्कन्दगुप्त को ','चंद्रगुप्त को ','समुद्रगुप्त को',' ब्रह्मगुप्त को',],answer:2,},
+
+{question:'कवि कालिदास किसके राजकवि थे ?   ',options:['चंद्रगुप्त मौर्य ','समुद्रगुप्त ','चंद्रगुप्त विक्रमादित्य',' हर्ष ',],answer:2,},
+
+{question:'गंगा को उत्तर से दक्षिण ले जाने वाला चोल राजा कौन-सा था ? ',options:['राजेन्द्र चोल','राजराजा चोल  ','परान्तक','महेंद्र ',],answer:0,},
+
+{question:' विरूपाक्ष मंदिर का निर्माण किसने किया था ?  ',options:['पल्लव  ','वाकाटक','सातवाहन ','चालुक्य',],answer:3,},
+
+{question:'पुलकेशिन II किसका महानतम शासक था ? ',options:['कल्याणी के चालुक्य','कांची के पल्लव  ','तमिलनाडु के चोल  ','वातापी के चालुक्य ',],answer:3,},
+
+{question:' महाबलीपुरम में रथ मन्दिरों का निर्माण किस पल्लव शासक के शासन काल में हुआ था ?',options:['नरसिंहवर्मन प्रथम ','परमेश्वरवर्मन प्रथम',' महेंद्रवर्मन प्रथम ','नन्दीवर्मन प्रथम',],answer:0,},
+
+{question:'निम्नलिखित में से किस चोल राजा ने लंका (सिंहल) को पहले जीता था ?',options:['आदित्य प्रथम ','राजेन्द्र ','विजयालय','राजराज प्रथम',],answer:3,},
+
+{question:'‘हर्षचरित’ निम्नलिखित में से किसके द्वारा लिखी गई थी ?',options:['बाणभट्ट','वाल्मीकि ','व्यास  ','कालिदास',],answer:0,},
+
+{question:'‘पृथ्वीराजरासो’ निम्नलिखित में से किसने लिखा था ? ',options:['भवभूति ','जयदेव ','बाणभट्ट ','चन्दबरदाई ',],answer:3,},
+
+{question:' निम्नलिखित में से किस शासक ने बौद्धों के लिए विख्यात ‘विक्रमशिला विश्विद्यालय’ की स्थापना की थी ?   ',options:['महीपाल ','धर्मपाल','गोपाल','देवपाल ',],answer:1,},
+
+{question:' खजुराहो मंदिरों का निर्माण किसने किया था ? ',options:['होल्कर','सिन्धिया','चन्देल राजपूत ',' बुन्देला राजपूत',],answer:2,},
+
+{question:' निम्नलिखित में से किस राजपूत शासक ने भोपाल शहर की स्थापना की थी ? ',options:['पृथ्वीराज चौहान ','धर्मपाल ','जयचंद ','राजा भोज',],answer:3,},
+
+{question:' ह्वेनसांग किसके शासनकाल के दौरान भारत आया था ?',options:['हर्षवर्धन','चन्द्रगुप्त द्वितीय' ,'रूद्रदमन ','चन्द्रगुप्त प्रथम',],answer:0,},
+
+{question:'भारत में नालंदा विश्वविद्यालय किस राज्य में स्थित है ? ',options:['बंगाल ','उड़ीसा ','बिहार','उत्तर प्रदेश ',],answer:2,},
+
+ {question:'हर्षवर्धन को किसने पराजित किया था ? ',options:['प्रभाकर वर्धन','नरसिंह वर्मन पल्लव ',' पुलकेशिन II ','शशांक',],answer:2,},
+ 
+
+{question:'सांची का महान स्तूप है : ',options:[' मध्य प्रदेश में ','उत्तर प्रदेश में','आंध्रप्रदेश में ','अरुणाचल प्रदेश में',],answer:0,},
+
+{question:'कलिंग शासक खारवेल ने संरक्षण दिया -   ',options:['हिन्दू धर्म (वैष्णव धर्म ) को','जैन धर्म को ','बौद्ध धर्म को','शैव धर्म को',],answer:1,},
+
+{question:'बिना गढ़ वाला एकमात्र हड़प्पा स्थल कौन सा शहर है?  ',options:['लोथल  ','रोपर ','चन्हुदड़ो ','आलमगीरपुर',],answer:2,},
+
+{question:' वैशाली निम्न में से किस महाजनपद की राजधानी थी? ',options:['काशी','कोसल ','मगध ','वज्जी',],answer:3,},
+
+{question:' बौद्ध धर्म में "त्रिरत्न" का क्या अर्थ है?    ',options:['बुद्ध, धम्म (धर्म), संघ ','त्रिपिटक ','सत्य, अहिंसा, करुणा ','शील, समाधि, संघ',],answer:0,},
+
+{question:'निम्नलिखित में से कौन-सा हड़प्पा स्थल हरियाणा में स्थित है?  ',options:['धोलावीरा ','राखीगढ़ी','लोथल ','कालीबंगा ',],answer:1,},
+
+{question:' हड़प्पा सभ्यता की खोज किस वर्ष में हुई थी?  ',options:['1905 ','1926 ','1932','1921',],answer:3,},
+
+{question:' जैन धर्म के पहले तीर्थंकर कौन थे ?   ',options:['पार्श्वनाथ  ','अरिष्टनेमी ','ऋषभदेव  ','अजितनाथ ',],answer:2,},
+
+{question:' पोतगाह (गोदी बाड़ा), सिंधु घाटी सभ्यता के निम्नलिखित में से किस स्थान पर पाया गया था? ',options:['बनावली  ','चन्हूदडो ','कालीबंगा ','लोथल ',],answer:3,},
+
+{question:' सिंधु घाटी सभ्यता एक है :  ',options:['कांस्य युगीन सभ्यता ','ताम्र युगीन सभ्यता  ','लौह युगीन सभ्यता ','अक्षीय युगीन सभ्यता',],answer:0,},
+
+{question:' महावीर को निर्वाण किस स्थान पर प्राप्त हुआ था?  ',options:['वैशाली ','कुंडग्राम ','पावापुरी ','राजगृह',],answer:2,},
+
+{question:' निम्नलिखित में से किस पल्लव शासक ने कांची में वैकुंठपेरुमल मंदिर का निर्माण कराया था? ',options:['अपराजिता',' नंदिवर्मन द्वितीय ','महेंद्रवर्मन प्रथम ','विक्रमादित्त द्वितीय',],answer:1,},
+
+{question:' राखल दास बनर्जी ने किस सिंधु घाटी स्थल की खोज की थी?   ',options:['मोहनजोदड़ो  ','काली बंगा ','लोथल','हड़प्पा ',],answer:0,},
+
+{question:'नासिक शिलालेख की रचना किसने की जिसमें गौतमीपुत्र सातकर्णी की उपलब्धियों को दर्ज किया गया था? ',options:['गौतमीपुत्र सतकर्णी','सरकारनी- I','कान्हा ','गौतमी',],answer:3,},
+
+{question:' निम्नलिखित में से कौन सा वैदिक युग में उगाया जाने वाला सबसे महत्वपूर्ण अनाज था? ',options:['गेहूं ','जौ  ','मक्का ','चावल ',],answer:2,},
+
+{question:' "राज्य का सप्तांग सिद्धांत" (राज्य के सात अंगों का सिद्धांत) किसके द्वारा प्रतिपादित किया गया था? ',options:['मनुस्मृति में मनु  ','राजतरंगिणी में कल्हण ',' हर्षचरित में बाणभट्ट ','अर्थशास्त्र में कौटिल्य',],answer:3,},
+
+{question:' निम्नलिखित में से किस उपनिषद को "मृत्यु का रहस्य" कहा गया है? ',
+options:['मांडूक्य ','कठोपनिषद ','मुंडकोपनिषद  ','मुंडक ',],answer:1,},
+
+{question:' निम्नलिखित में से कौन सी प्रथा सिंधु लोगों द्वारा नहीं अपनाई गई थी?  ',options:[' पेड़ों, जानवरों और पक्षियों की पूजा  ','भूत और बुरी आत्माओं में विश्वास ','अमीर लोगों की दफन प्रथाओं से सुझाए गए परलोक में विश्वास  ','विभिन्न देवताओं की मूर्तियों की पूजा ',],answer:3,},
+
+{question:' निम्नलिखित में से कौन सा बुरी आत्माओं और बीमारियों को दूर भगाने के लिए जादुई मंत्रों और टोटकों का संग्रह है?   ',options:['अथर्ववेद ','ऋग्वेद ','यजुर्वेद ','सामवेद',],answer:0,},
+
+
+{question:' मध्य प्रदेश के निमाड़ जिले में स्थित असीरगढ़ शिलालेख में निम्नलिखित में से किस राजा की विजय का वर्णन है?    ',options:[' अद्वैत वर्मन ','सर्ववर्मन  ','ग्रहवर्मन ','अवंती वर्मन',],answer:1,},
+
+{question:'निम्नलिखित में से कौन सा राजा नागभट्ट प्रथम का उत्तराधिकारी बना? ',options:['हरिचंद्र  ','नागभट्ट प्रथम ',' नागभट्ट द्वितीय ','वत्सराज',],answer:3,},
+
+
+{question:'समुद्रगुप्त की उपलब्धियों का विवरण किस स्तंभ अभिलेख में दर्ज है?',options:['इलाहाबाद स्तंभ ','सूर्य स्तंभ ','लौह स्तंभ ',' विजय स्तंभ',],answer:0,},
+
+ {
+           question:"अद्वैत वेदांत को ठोस आधार किसने प्रदान किया?",
+           options:["रामानुजाचार्य","वल्लभाचार्य ","शंकराचार्य ","उपरोक्त सभी "],
+           answer:2,
+                 },
+
+   {
+           question:"किस पुस्तक का 15 भारतीय और 40 विदेशी भाषाओं में अनुवाद किया जा चुका है?",
+           options:["हितोपदेश","अभिज्ञान शाकुन्तलम","पंचतंत्र","कथासरित सागर"],
+           answer:2,
+       },
+   {
+           question:"बौद्ध धर्म का महायान और हीनयान में विभाजन किस संगीति में हुआ?",
+           options:["प्रथम ","द्वितीय ","तृतीय","चतुर्थ "],
+           answer:3,
+       },
+
+   {
+           question:"किसके काल में चतुर्थ बौध्द संगीति हुई?",
+           options:["अशोक","कनिष्क","कालाशोक","अजातशत्रु"],
+           answer:1,
+                 },
+
+   {
+           question:"गुप्त राजाओं के बाद किन राजाओं ने गरुड़ को अपना राज्य का चिन्ह बनाया?",
+           options:["पल्लव","राष्ट्रकूट","चोल","वर्धन"],
+           answer:0,
+          
+       },
+
+   {
+           question:"किस सातवाहन राजा ने सर्वप्रथम राजा के नाम के सिक्के जारी किए?",
+           options:["यज्ञश्री शातकर्णि","गौतमीपुत्र शातकर्णि","शातकर्णि प्रथम","हाल"],
+           answer:2,
+          
+       },
+
+   {
+           question:"किस ग्रीक राजदूत ने विष्णु के सम्मान में विदिशा में गरुण स्तम्भ बनवाया?",
+           options:["मेगस्थनीज","हेलियोडोरस","हीरोडोट्स","फाह्यान "],
+           answer:1,
+         
+       },
+
+   {
+           question:"राष्ट्रकूट साम्राज्य की स्थापना किसने की?",
+           options:["कृष्ण प्रथम","अमोघवर्ष प्रथम","दन्तिदुर्ग","ध्रुव "],
+           answer:2,
+       },
+
+
+{question:'निम्नलिखित में से कौन सा युग्म सही नहीं है?',options:['एलोरा गुफाएँ - राष्ट्रकूट शासक','महाबलीपुरम - पल्लव शासक ','खजुराहो – चंदेल','एलिफेंटा गुफाएँ - मौर्य युग',],answer:3,},
+
+  {question:'निम्नलिखित में से कौन सा संस्कृत काव्य, चंद्रगुप्त मौर्य के दरबारी षडयंत्रों और सत्ता तक पहुंच से संबंधित है?',options:['मुद्राराक्षस ','मृच्छकटिक ','ऋतुसंहार ','कुमारसंभव ',],answer:0,},
+
+{question:'आठवीं शताब्दी का त्रिपक्षीय सत्ता संघर्ष निम्नलिखित में से किसके बीच था? ',options:['चालुक्य, पल्लव और पांड्य ','चोल, राष्ट्रकूट और यादव','चोल, पांड्य और चालुक्य','चालुक्य, पल्लव और यादव',],answer:0,},
+
+ 
+ {question:'  इलाहाबाद में कुंभ मेले का आयोजन किस राजा ने शुरू किया था?  ',options:['ध्रुवसेन द्वितीय ','हर्षवर्धन ','नरसिंहवर्मन','अकबर',],answer:1,},
+
+{question:'उपनिषद निम्नलिखित विषयों पर आधारित पुस्तकें हैं: ',options:['राजनीति ','दर्शनशास्त्र ','चिकित्सा  ','सामाजिक जीवन ',],answer:1,},
+
+{question:' निम्नलिखित में से कौन सा कथन गलत है?    ',options:['शुंग वंश की स्थापना पुष्यमित्र ने की थी ','अशोक ने 261 ई.पू. में कलिंग पर आक्रमण किया ','महान मौर्य राजा अशोक की मृत्यु 332 ई.पू. में हुई थी','चन्द्रगुप्त मौर्य ने मुक्तिदाता की उपाधि अर्जित की ',],answer:2,},
+
+{question:'सिंधु घाटी सभ्यता के अंत का कारण क्या था? ',options:['आर्यों का आक्रमण ','आवर्ती बाढ़ ',' भूकंप','उपरोक्त सभी ',],answer:3,},
+
+{question:' निम्नलिखित में से कौन सा कथन गलत है?  ',options:['धर्मपाल पाल वंश का संस्थापक था','विक्रमशिला विश्वविद्यालय की स्थापना धर्मपाल ने की थी  ','भोज, पृतिहार साम्राज्य के संस्थापक थे','कृष्ण तृतीय अंतिम राष्ट्रकूट राजा थे ',],answer:0,},
+
+{question:' बीजगणित का आविष्कार किसने किया?  ',options:['वराहमिहिर ','वराहमिहिर ','ब्रह्मभट्ट ','आर्यभट्ट',],answer:3,},
+
+{question:'पुष्यमित्र शुंग,जो कि मौर्य साम्राज्य का सेनापति था और जिसने ब्रहद्रथ को मारा था, वो कौन था? ',options:['क्षत्रिय ','क्षत्रिय ','शूद्र ','ब्राह्मण ',],answer:3,},
+
+{question:'द्वितीय जैन संगीति कहाँ हुई? ',options:['वैशाली ','राजगृह ','पाटलिपुत्र','वल्लभी',],answer:3,},
+
+{question:' नालंदा विश्वविद्यालय का विकास किसके काल में हुआ? ',options:['कुमारगुप्त ','चन्द्रगुप्त ','स्कंदगुप्त ','समुद्रगुप्त ',],answer:0,},
+
+{question:'विश्व का सबसे लंबा महाकाव्य कौन सा है? ',options:[' रामायण ','रामचरितमानस   ','हनुमान चालीसा   ','महाभारत  ',],answer:3,},
+
+{question:'निम्नलिखित में से कौन सा राजा महावीर और बुद्ध दोनों का समकालीन था?',options:['अजातशत्रु  ','बिंबिसार ','अशोक ','नंदीवर्धन',],answer:1,},
+
+{question:'निम्नलिखित में से कौन सबसे प्रसिद्ध इंडो-यूनानी शासक है जिसने न केवल भारत-यूनानी शक्ति को स्थिर किया, बल्कि भारत में अपने साम्राज्य की सीमाओं को भी बढ़ाया? ',options:['डेमेट्रियस','हरमाईस ','मीनान्डर',' इनमे से कोई भी नहीं',],answer:2,},
+
+{question:'निम्नलिखित में से कौन सा राजा शुंग वंश का अंतिम शासक था?  ',options:['अग्निमित्र ','बृहद्रथ','पुष्यमित्र शुंग ','देवभूति',],answer:3,},
+
+{question:'निम्नलिखित में से कौन कादंबरी के लेखक थे?',options:['बाणभट्ट','कालिदास' ,'भास','अमरसिंह ',],answer:0,},
+
+{question:'निम्नलिखित में से कौन सा राजा प्रतिहारों का सबसे सफल और लोकप्रिय शासक था? ',options:['वत्सराज ','हरिचंद्र ','मिहिर भोज',' नागभट्ट प्रथम',],answer:2,},
+
+ {question:'निम्नलिखित में से किस चोल राजा ने पांड्यों और चेरों को पूरी तरह से जीत लिया और उन्हें अपने साम्राज्य में शामिल कर लिया? ',options:[' राजराज प्रथम  ','राजाधिराज ','राजेंद्र प्रथम','अथिराजेंद्र ',],answer:2,},
+ 
+
+{question:' इनमें से कौन ‘मोहनजोदड़ो’ शब्द का अर्थ है? ',options:[' म्रतको का टीला ','डेल्टा का टीला','जीवन का टीला ',' रेगिस्तान का टीला',],answer:0,},
+
+{question:' शक संवत पर आधारित राष्ट्रीय कैलेंडर का चैत्र 1, 365 दिनों के सामान्य वर्ष में ग्रेगोरियन कैलेंडर की निम्नलिखित में से किस तिथि से मेल खाता है?  ',options:['15 मई (या 16 मई)','22 मार्च (या 21 मार्च)','31 मार्च (या 30 मार्च) ','21 अप्रैल (या 20 अप्रैल) ',],answer:1,},
+
+{question:' कौन सा प्राचीन भारतीय राजा एलोरा में चट्टानों को काटकर बनाए गए मंदिरों के लिए जाना जाता है? ',options:['चंद्रगुप्त मौर्य','अशोक  ','कृष्ण प्रथम','हर्ष ',],answer:2,},
+
+{question:'सिंधु घाटी सभ्यता के किस स्थल से घोड़े के अवशेष मिले हैं? ',options:['मोहनजोदड़ो','लोथल ','सुतकांगेडोर ','सुरकोटदा ',],answer:3,},
+
+{question:' मत्स्य महाजनपद की राजधानी क्या थी? ',options:['विराटनगर','उज्जैन ','नालंदा  ','तक्षशिला',],answer:0,},
+
+{question:'निम्नलिखित में से किस शासक को अक्सर ‘भारतीय इतिहास का पहला साम्राज्य निर्माता’ कहा जाता है? ',options:['धनानंद ','महापद्मनंद','बिंबिसार',' चंद्रगुप्त मौर्य ',],answer:1,},
+
+{question:' कौटिल्य के कुशल मार्गदर्शन में चंद्रगुप्त मौर्य ने निम्नलिखित में से किस राजा को उखाड़ फेंका? ',options:['शिशुनाग','कालाशोक ','महापद्मनंद ','धनानंद ',],answer:3,},
+
+{question:' 8वीं शताब्दी के भारत के किस संस्कृत विद्वान को “करुण रस के कवि” के रूप में जाना जाता है?   ',options:['कालिदास','विशाखदत्त ','भवभूति ','बाणभट्ट ',],answer:2,},
+
+{question:'निम्नलिखित में से किस स्थल ने सबसे पहले दर्ज किए गए ‘भूकंप’ का प्रमाण दिया है?  ',options:['कालीबंगा ','लोथल  ','सुरकोटदा','हड़प्पा ',],answer:0,},
+
+{question:'प्रसिद्ध महाकाव्य ‘शकुंतला’ के रचयिता प्राचीन भारतीय कवि थे?  ',options:['वाल्मीकि ','व्यास ','कालिदास  ','तुलसीदास ',],answer:2,},
+
+{question:'पार्थ महाभारत के किस चरित्र को कहा जाता था? ',options:['युधिष्ठिर ','अर्जुन','भीम','नकुल ',],answer:1,},
+
+{question:'निम्नलिखित में से किस शासक को अक्सर ‘भारतीय इतिहास का पहला साम्राज्य निर्माता’ कहा जाता है? ',options:['धनानंद ','महापद्मनंद','बिंबिसार',' चंद्रगुप्त मौर्य ',],answer:1,},
+
+{question:' कौटिल्य के कुशल मार्गदर्शन में चंद्रगुप्त मौर्य ने निम्नलिखित में से किस राजा को उखाड़ फेंका? ',options:['शिशुनाग','कालाशोक ','महापद्मनंद ','धनानंद ',],answer:3,},
+
+{question:' 8वीं शताब्दी के भारत के किस संस्कृत विद्वान को “करुण रस के कवि” के रूप में जाना जाता है?   ',options:['कालिदास','विशाखदत्त ','भवभूति ','बाणभट्ट ',],answer:2,},
+
+{question:'निम्नलिखित में से किस स्थल ने सबसे पहले दर्ज किए गए ‘भूकंप’ का प्रमाण दिया है?  ',options:['कालीबंगा ','लोथल  ','सुरकोटदा','हड़प्पा ',],answer:0,},
+
+{question:'प्रसिद्ध महाकाव्य ‘शकुंतला’ के रचयिता प्राचीन भारतीय कवि थे?  ',options:['वाल्मीकि ','व्यास ','कालिदास  ','तुलसीदास ',],answer:2,},
+
+{question:'पार्थ महाभारत के किस चरित्र को कहा जाता था? ',options:['युधिष्ठिर ','अर्जुन','भीम','नकुल ',],answer:1,},
+
+{question:'प्राचीन भारतीय ग्रंथ ‘पंचतंत्र’ किसके लिए प्रसिद्ध है?',options:['नैतिक कहानियाँ और दंतकथाएँ','महाकाव्य कविता ',' वैज्ञानिक ग्रंथ','लोककथाएँ ',],answer:0,},
+
+{question:'प्राचीन भारतीय लेखक सुश्रुत को किस क्षेत्र में उनके योगदान के लिए जाना जाता है?   ',options:['खगोल विज्ञान','गणित ','संगीत ','सर्जरी',],answer:3,},
+
+{question:'अत्यंत प्राचीन ग्रंथ ‘अष्टाध्यायी’ किसके द्वारा लिखी गई है?',options:['पिंगला ','चाणक्य ','पाणिनी ','ऋषि कनक ',],answer:2,},
+
+{question:'प्राचीन भारत का कौन सा धार्मिक और दार्शनिक ग्रंथ अर्जुन और भगवान कृष्ण के बीच संवाद से बना है?  ',options:['रामायण','महाभारत ','उपनिषद  ',' भगवद गीता',],answer:3,},
+
+{question:'कौन सा वेद कर्मकांडो पर आधारित है? ',
+options:['ऋग्वेद ','यजुर्वेद ','सामवेद ','अथर्ववेद ',],answer:1,},
+
+ {
+           question:"किस पुस्तक का 15 भारतीय और 40 विदेशी भाषाओं में अनुवाद किया जा चुका है?",
+           options:["हितोपदेश","अभिज्ञान शाकुन्तलम","पंचतंत्र","कथासरित सागर"],
+           answer:2,
+       },
+   {
+           question:"बौद्ध धर्म का महायान और हीनयान में विभाजन किस संगीति में हुआ?",
+           options:["प्रथम ","द्वितीय ","तृतीय","चतुर्थ "],
+           answer:3,
+       },
+
+   {
+           question:"किसके काल में चतुर्थ बौध्द संगीति हुई?",
+           options:["अशोक","कनिष्क","कालाशोक","अजातशत्रु"],
+           answer:1,
+                 },
+
+   {
+           question:"गुप्त राजाओं के बाद किन राजाओं ने गरुड़ को अपना राज्य का चिन्ह बनाया?",
+           options:["पल्लव","राष्ट्रकूट","चोल","वर्धन"],
+           answer:0,
+          
+       },
+
+   {
+           question:"किस सातवाहन राजा ने सर्वप्रथम राजा के नाम के सिक्के जारी किए?",
+           options:["यज्ञश्री शातकर्णि","गौतमीपुत्र शातकर्णि","शातकर्णि प्रथम","हाल"],
+           answer:2,
+          
+       }
+];
+
+function anonymizePreviousYouEntry() {
+  let leaderboard = JSON.parse(localStorage.getItem("leaderboard") || "[]");
+
+  const existingNames = leaderboard.map(e => e.name);
+  leaderboard = leaderboard.map(entry => {
+    if (entry.name === "you") {
+      return { ...entry, name: generateUniqueRandomName(existingNames) };
+    }
+    return entry;
+  });
+
+  localStorage.setItem("leaderboard", JSON.stringify(leaderboard));
+}
+
+window.onload = () => {
+  anonymizePreviousYouEntry();
+  const saved = JSON.parse(localStorage.getItem("quizUser"));
+
+  if (!localStorage.getItem("consentGiven")) {
+    document.getElementById("consentScreen").classList.remove("hidden");
+    return;
+  }
+
+  if (saved && saved.completed) {
+    showResultPage(saved);
+  } else if (saved && !saved.completed && typeof saved.currentQuestion === "number") {
+    document.getElementById("continueModal").classList.remove("hidden");
+  } else {
+    document.getElementById("quizPage").classList.remove("hidden");
+    showQuestion();
+  }
+};
+
+function acceptConsent() {
+  const checkbox = document.getElementById("consentCheckbox");
+  const consentLabel = document.querySelector(".consent-box"); // label पर class ज़रूरी है
+
+  if (!checkbox.checked) {
+    consentLabel.classList.add("shake-error");
+
+    setTimeout(() => {
+      consentLabel.classList.remove("shake-error");
+    }, 1500);
+
+    return;
+  }
+
+  // ✅ अगर चेक किया गया है तो proceed करें
+  localStorage.setItem("consentGiven", "true");
+  document.getElementById("consentScreen").classList.add("hidden");
+
+  const saved = JSON.parse(localStorage.getItem("quizUser"));
+  if (saved && !saved.completed && typeof saved.currentQuestion === "number") {
+    document.getElementById("continueModal").classList.remove("hidden");
+  } else {
+    document.getElementById("quizPage").classList.remove("hidden");
+    showQuestion();
+  }
+}
+
+function generateRandomName(existingNames = []) {
+  return generateUniqueRandomName(existingNames);
+}
+
+function generateUniqueRandomName(existingNames) {
+  const femaleNames = ["Anjali", "दीपिका", "Komal", "Jyoti", "Pooja", "Neha", "Sneha", "Ritika", "Kavita", "Sonal", "Megha", "दीप्ति", "Nisha"];
+  const maleNames = ["Amit", "Ravi", "Suresh", "Karan", "राम", "आयुष", "Rahul"];
+
+  const allNames = [...femaleNames, ...femaleNames, ...maleNames]; // 80% female, 20% male approx
+
+  let name;
+  do {
+    name = allNames[Math.floor(Math.random() * allNames.length)];
+  } while (existingNames.includes(name));
+  return name;
+}
+
+
+function resumeQuiz() {
+  const saved = JSON.parse(localStorage.getItem("quizUser"));
+  currentQuestion = saved.currentQuestion || 0;
+  score = saved.score || 0;
+  document.getElementById("continueModal").classList.add("hidden");
+  document.getElementById("quizPage").classList.remove("hidden");
+  showQuestion();
+}
+
+function startFresh() {
+  localStorage.removeItem("quizUser");
+  document.getElementById("continueModal").classList.add("hidden");
+  currentQuestion = 0;
+  score = 0;
+  document.getElementById("quizPage").classList.remove("hidden");
+  showQuestion();
+}
+
+function showResultPage(data) {
+  document.getElementById("quizPage").classList.add("hidden");
+  document.getElementById("resultPage").classList.remove("hidden");
+  document.getElementById("finalScore").textContent = `${data.score} %`;
+document.getElementById("completion").textContent = `${data.score}%`;  // ✅ same as scorePercent
+document.getElementById("totalQ").textContent = data.total;
+document.getElementById("correct").textContent = data.correct;
+document.getElementById("wrong").textContent = data.total - data.correct;
+
+  const review = data.review.map((q, i) => `
+    <p><strong>Q${i + 1} :</strong> ${q.question}<br/>
+    <span class="text-green-700">✔ सही उत्तर : ${q.correct}</span></p>
+  `).join("<hr class='my-2'/>");
+  document.getElementById("answerReview").innerHTML = review;
+
+  let leaderboard = JSON.parse(localStorage.getItem("leaderboard") || "[]");
+  leaderboard = leaderboard.filter(entry => entry.name !== "you");
+  leaderboard.push({ name: "you", score: data.score });
+  leaderboard.sort((a, b) => b.score - a.score);
+  localStorage.setItem("leaderboard", JSON.stringify(leaderboard));
+
+  const rank = leaderboard.findIndex(entry => entry.name === "you") + 1;
+  document.getElementById("userRank").textContent = `🎖️ आपकी रैंक : ${rank}`;
+
+  const usedNames = [];
+const topTen = leaderboard.slice(0, 10).map((entry, i) => {
+  const isYou = entry.name === "you";
+  const name = isYou ? "you" : generateUniqueRandomName(usedNames);
+  usedNames.push(name);
+
+  return `
+    <div class="flex justify-between items-center px-3 py-1 rounded ${isYou ? 'bg-yellow-100 font-bold' : ''}">
+      <div class="w-6 text-left text-gray-700">${i + 1}.</div>
+      <div class="flex-1 text-center text-purple-800">${name}</div>
+      <div class="text-sm bg-purple-500 text-white px-2 py-1 rounded-full">${entry.score} %</div>
+    </div>
+  `;
+}).join("");
+
+document.getElementById("topLeaderboard").innerHTML = `<strong class="block mb-2">📊 Top 10 Leaderboard</strong>${topTen}`;
+
+  let history = JSON.parse(localStorage.getItem("scoreHistory") || "[]");
+history.unshift({ score: data.score, date: new Date().toLocaleString() });
+history = history
+  .sort((a, b) => b.score - a.score)  // हाई स्कोर सबसे ऊपर
+  .slice(0, 5);                        // सिर्फ 5 एंट्री
+localStorage.setItem("scoreHistory", JSON.stringify(history));
+
+ document.getElementById("scoreHistory").innerHTML = 
+  `<strong class="text-sl block mb-2">आपकी स्कोर हिस्ट्री (Top 5)</strong>
+   <div class="space-y-3">
+     ${history.map((h, i) => {
+       const badgeClass = getScoreBadge(h.score);
+       const isBest = h.score === Math.max(...history.map(x => x.score));
+       return `
+         <div class="bg-white border border-purple-300 rounded-xl p-4 shadow-md flex justify-between items-center">
+           <div>
+             <p class="font-semibold text-purple-800">Attempt ${i + 1}</p>
+             <p class="text-sm text-gray-600 mt-1">${h.date}</p>
+             ${isBest ? `<span class="inline-block mt-1 text-xs text-green-700 font-semibold">🎯 Best Attempt</span>` : ""}
+           </div>
+           <div class="px-4 py-1 rounded-full text-sm font-bold shadow ${badgeClass}">${h.score}%</div>
+         </div>
+       `;
+     }).join("")}
+   </div>`;
+   
+    // 🎉 Confetti only on best score
+  confetti({
+    particleCount: 150,
+    spread: 100,
+    origin: { y: 0.2 }
+  });
+}
+ 
+function getScoreBadge(score) {
+  if (score >= 90) return 'bg-green-600 text-white';
+  if (score >= 70) return 'bg-yellow-500 text-white';
+  return 'bg-red-500 text-white';
+}
+
+function submitAnswer() {
+  currentQuestion++;
+  const progress = { currentQuestion, score, total: questions.length, completed: false };
+  localStorage.setItem("quizUser", JSON.stringify(progress));
+
+  if (currentQuestion >= questions.length) {
+    const review = questions.map(q => ({ question: q.question, correct: q.options[q.answer] }));
+    const result = { completed: true, correct: score, score: Math.round((score / questions.length) * 100), total: questions.length, review };
+    let leaderboard = JSON.parse(localStorage.getItem("leaderboard") || "[]");
+leaderboard = leaderboard.filter(entry => entry.name !== "you");
+leaderboard.push({ name: "you", score: Math.round((score / questions.length) * 100) });
+leaderboard.sort((a, b) => b.score - a.score);
+localStorage.setItem("leaderboard", JSON.stringify(leaderboard));
+
+// Update current rank
+const rank = leaderboard.findIndex(entry => entry.name === "you") + 1;
+document.getElementById("userRank").textContent = `🎖️ आपकी रैंक : ${rank}`;
+    score = Math.round((score / questions.length) * 100);
+    localStorage.setItem("quizUser", JSON.stringify(result));
+    showResultPage(result);
+  } else {
+    showQuestion();
+  }
+}
+
+function showQuestion() {
+  clearInterval(timer);
+  timeLeft = 30;
+  const timerEl = document.getElementById("timer");
+  timerEl.classList.remove("blink");
+  timerEl.textContent = `${timeLeft}s`;
+
+  timer = setInterval(() => {
+    timeLeft--;
+    timerEl.textContent = `${timeLeft}s`;
+
+    if (timeLeft <= 15) {
+      timerEl.classList.add("blink");
+    }
+
+    if (timeLeft <= 0) {
+      clearInterval(timer);
+      autoSubmitAnswer(); // टाइम खत्म होने पर auto-submit
+    }
+  }, 1000);
+
+  const q = questions[currentQuestion];
+  document.getElementById("questionCounter").textContent = `Q ${currentQuestion + 1}/${questions.length}`;
+
+  const questionTextEl = document.getElementById("questionText");
+  
+  // 🔄 Reset zoom animation
+  questionTextEl.classList.remove("zoom-out");
+  void questionTextEl.offsetWidth; // Force reflow
+  questionTextEl.textContent = q.question;
+  questionTextEl.classList.add("zoom-out");
+
+  const container = document.getElementById("optionsContainer");
+  container.innerHTML = "";
+
+  q.options.forEach((opt, i) => {
+    const div = document.createElement("div");
+    div.className = "option";
+
+    // 🔄 Apply zoom animation to options too
+    setTimeout(() => {
+      div.classList.add("zoom-out");
+    }, 20); // Slight delay to allow DOM to render
+
+    const optionLabel = String.fromCharCode(65 + i);
+    div.innerHTML = `<strong>${optionLabel}.</strong> ${opt}`;
+    div.onclick = () => selectOption(div, i, q.answer);
+    container.appendChild(div);
+  });
+
+  // ✅ बटन टेक्स्ट बदलें अगर आखिरी सवाल है तो
+  const nextBtn = document.querySelector("button[onclick='submitAnswer()']");
+  nextBtn.textContent = currentQuestion === questions.length - 1 ? "💥 Show Result" : "Next Question ➲";
+}
+
+function autoSubmitAnswer() {
+  const q = questions[currentQuestion];
+  const options = document.querySelectorAll(".option");
+
+  options.forEach(opt => opt.onclick = null); // disable all
+  options[q.answer].classList.add("correct");
+
+  const progress = { currentQuestion: currentQuestion + 1, score, total: questions.length, completed: false };
+  localStorage.setItem("quizUser", JSON.stringify(progress));
+
+  setTimeout(() => {
+    submitAnswer();
+  }, 2000); // 2s delay after auto-reveal
+}
+
+function selectOption(elem, selected, correct) {
+  clearInterval(timer);
+  const options = document.querySelectorAll(".option");
+  options.forEach(opt => opt.onclick = null);
+  if (selected === correct) {
+    elem.classList.add("correct");
+    score++;
+  } else {
+    elem.classList.add("wrong");
+    options[correct].classList.add("correct");
+  }
+
+  // ✅ आखिरी सवाल के लिए बटन बदलें
+  const nextBtn = document.querySelector("button[onclick='submitAnswer()']");
+  nextBtn.textContent = currentQuestion === questions.length - 1 ? "Show Result" : "Next";
+}
+
+function selectOption(elem, selected, correct) {
+  clearInterval(timer);
+  const options = document.querySelectorAll(".option");
+  options.forEach(opt => opt.onclick = null);
+  if (selected === correct) {
+    elem.classList.add("correct");
+    score++;
+  } else {
+    elem.classList.add("wrong");
+    options[correct].classList.add("correct");
+  }
+}
+
+function resetQuiz() {
+  // क्विज प्रगति और रिज़ल्ट हटाएं
+  localStorage.removeItem("quizUser");
+
+  // सवालों को रैंडमाइज़ करें
+  questions.sort(() => Math.random() - 0.5);
+
+  // इनिशियल वैल्यूज सेट करें
+  currentQuestion = 0;
+  score = 0;
+
+  // रिजल्ट पेज छुपाएँ और क्विज़ पेज दिखाएँ
+  document.getElementById("resultPage").classList.add("hidden");
+  document.getElementById("quizPage").classList.remove("hidden");
+
+  showQuestion(); // पहला सवाल दिखाएँ
+}
+</script>
+<script>
+// ✅ Consent checkbox से बटन enable/disable करें
+document.addEventListener("DOMContentLoaded", () => {
+  const checkbox = document.getElementById("consentCheckbox");
+  const startBtn = document.getElementById("startQuizBtn");
+
+  checkbox.addEventListener("change", () => {
+    startBtn.disabled = !checkbox.checked;
+    startBtn.classList.toggle("opacity-50", !checkbox.checked);
+    startBtn.classList.toggle("cursor-not-allowed", !checkbox.checked);
+  });
+});
+
+// ✅ Start Quiz Button Handler
+function startQuiz() {
+  document.getElementById("consentPage").classList.add("hidden");
+  document.getElementById("quizPage").classList.remove("hidden");
+  showQuestion();
+}
+</script>
+<script>
+  window.addEventListener("load", () => {
+    const loader = document.getElementById("loaderOverlay");
+    if (loader) loader.style.display = "none";
+  });
+</script>
